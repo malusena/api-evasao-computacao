@@ -2,6 +2,7 @@ import os
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
+from sqlalchemy.engine import URL
 
 
 # le as variaveis do arquivo .env (ver .env.example)
@@ -11,11 +12,13 @@ load_dotenv()
 def criar_engine():
     url = os.getenv("DATABASE_URL")
     if not url:
-        url = "postgresql://{}:{}@{}:{}/{}".format(
-            os.getenv("POSTGRES_USER", "postgres"),
-            os.environ["POSTGRES_PASSWORD"],
-            os.getenv("POSTGRES_HOST", "localhost"),
-            os.getenv("POSTGRES_PORT", "5433"),
-            os.getenv("POSTGRES_DB", "pesquisa_evasao"),
+        # URL.create trata senhas com caracteres especiais (#, @, /...)
+        url = URL.create(
+            "postgresql",
+            username=os.getenv("POSTGRES_USER", "postgres"),
+            password=os.environ["POSTGRES_PASSWORD"],
+            host=os.getenv("POSTGRES_HOST", "localhost"),
+            port=int(os.getenv("POSTGRES_PORT", "5433")),
+            database=os.getenv("POSTGRES_DB", "pesquisa_evasao"),
         )
     return create_engine(url)

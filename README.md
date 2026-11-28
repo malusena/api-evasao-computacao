@@ -36,7 +36,8 @@ Para o ano de 2017, que adota a classificação OCDE, foi aplicada uma aproxima�
 
 | Arquivo | Finalidade |
 | :--- | :--- |
-| `docker-compose.yml` | Sobe o PostgreSQL e o Cube. |
+| `docker-compose.yml` | Sobe o PostgreSQL e o Cube no computador local. |
+| `docker-compose.servidor.yml` | Sobe só o Cube no servidor, usando o PostgreSQL já instalado lá. |
 | `.env.example` | Modelo das senhas e configurações (copiar para `.env`). |
 | `estrutura_banco.sql` | Cria os schemas `bruto` e `meta`. As tabelas de dados são criadas pelo importador. |
 | `fontes.yml` | Lista das fontes de dados a carregar. É aqui que entra uma instituição nova. |
@@ -71,3 +72,4 @@ Consulte o diretório `/docs`:
 * [Visão Geral e Metodologia](docs/01_visao_geral.md)
 * [Guia de Execução e Pipeline](docs/02_guia_de_execucao.md)
 * [Cube, API REST e Power BI](docs/03_cube_e_power_bi.md)
+* [Instalação no Servidor](docs/04_servidor.md)
