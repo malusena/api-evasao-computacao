@@ -7,6 +7,7 @@ Este guia instala o projeto no servidor da pesquisa (Ubuntu 24.04, hospedado na 
 | PostgreSQL | `15432` | Importador, Cube e BI conectado direto no banco |
 | API REST do Cube | `4000` | Pesquisadores e o front-end |
 | API SQL do Cube | `15433` | Power BI conectado ao Cube |
+| API de dados (FastAPI) | `8080` | Consultas simples em JSON, sem token |
 
 A porta da API SQL do Cube é `15433` no servidor porque a `15432` já é do PostgreSQL.
 
@@ -116,7 +117,25 @@ curl -G localhost:4000/cubejs-api/v1/load -H "Authorization: $TOKEN" \
 
 No servidor, o Cube roda em modo de produção: a API exige token e o Playground fica desligado. Para ligar o Playground temporariamente, acrescente `CUBEJS_DEV_MODE=true` ao `.env` e rode o `up -d` de novo; desligue depois.
 
-## 8. Acesso de leitura para o BI
+## 8. API de dados (FastAPI)
+
+A API com as rotas de dados e pesquisa ([API de Dados](05_api_rotas.md)) roda em segundo plano, na porta `8080`:
+
+```bash
+cd ~/api-evasao-computacao
+source .venv/bin/activate
+nohup uvicorn api:app --host 0.0.0.0 --port 8080 > api.log 2>&1 &
+```
+
+Teste no próprio servidor:
+
+```bash
+curl localhost:8080/estatisticas/2024
+```
+
+Para parar a API: `pkill -f "uvicorn api:app"`. Depois de um `git pull` que mude o `api.py`, pare e rode o `nohup` de novo.
+
+## 9. Acesso de leitura para o BI
 
 Usuário só de leitura para quem conecta o BI direto no banco (troque a senha):
 
@@ -136,7 +155,7 @@ Rode esses comandos conectado com o mesmo usuário que roda o importador: assim 
 
 Dados de conexão para o BI: servidor (IP público), porta `15432`, banco `pesquisa_evasao`, usuário `eduardo_bi`.
 
-## 9. Testar de fora
+## 10. Testar de fora
 
 No PowerShell de um computador fora do servidor:
 
@@ -144,6 +163,7 @@ No PowerShell de um computador fora do servidor:
 Test-NetConnection <ip-publico-do-servidor> -Port 15432
 Test-NetConnection <ip-publico-do-servidor> -Port 4000
 Test-NetConnection <ip-publico-do-servidor> -Port 15433
+Test-NetConnection <ip-publico-do-servidor> -Port 8080
 ```
 
 `TcpTestSucceeded : True` indica porta acessível. Uma porta fechada pela RNP pode ser usada por túnel SSH, por exemplo para o banco:
@@ -152,7 +172,13 @@ Test-NetConnection <ip-publico-do-servidor> -Port 15433
 ssh -p 2222 -L 15432:localhost:15432 <usuario>@<ip-publico-do-servidor>
 ```
 
-Com o túnel aberto, o BI conecta em `localhost:15432`.
+Com o túnel aberto, o BI conecta em `localhost:15432`. Da mesma forma, para a API de dados:
+
+```bash
+ssh -p 2222 -L 8080:localhost:8080 <usuario>@<ip-publico-do-servidor>
+```
+
+e a documentação abre no navegador em `http://localhost:8080/docs`.
 
 ## Atualizar depois
 
