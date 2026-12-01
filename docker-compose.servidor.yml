@@ -1,0 +1,29 @@
+# versao para o servidor: so o cube, usando o postgres que ja esta instalado na maquina
+# uso: docker compose -f docker-compose.servidor.yml up -d
+services:
+  cube:
+    image: cubejs/cube:v1.8.5
+    restart: unless-stopped
+    # rede do proprio servidor: o cube enxerga o postgres em localhost
+    # e as portas 4000 e CUBEJS_PG_SQL_PORT ficam direto na maquina
+    network_mode: host
+    environment:
+      CUBEJS_DB_TYPE: postgres
+      CUBEJS_DB_HOST: ${POSTGRES_HOST:-localhost}
+      CUBEJS_DB_PORT: ${POSTGRES_PORT:-15432}
+      CUBEJS_DB_NAME: ${POSTGRES_DB}
+      CUBEJS_DB_USER: ${POSTGRES_USER}
+      CUBEJS_DB_PASS: ${POSTGRES_PASSWORD}
+      CUBEJS_API_SECRET: ${CUBEJS_API_SECRET}
+      # playground ligado so quando precisar (true/false)
+      CUBEJS_DEV_MODE: ${CUBEJS_DEV_MODE:-false}
+      # servidor unico: cache em memoria, sem precisar do cube store
+      CUBEJS_CACHE_AND_QUEUE_DRIVER: memory
+      # a 15432 ja e do postgres, entao o power bi conecta no cube pela 15433
+      CUBEJS_PG_SQL_PORT: ${CUBE_SQL_PORT:-15433}
+      CUBEJS_SQL_USER: ${CUBEJS_SQL_USER}
+      CUBEJS_SQL_PASSWORD: ${CUBEJS_SQL_PASSWORD}
+      CUBEJS_DB_QUERY_DEFAULT_LIMIT: 1000000
+      CUBEJS_DB_QUERY_LIMIT: 1000000
+    volumes:
+      - ./cube:/cube/conf

@@ -36,7 +36,8 @@ Para o ano de 2017, que adota a classificação OCDE, foi aplicada uma aproxima�
 
 | Arquivo | Finalidade |
 | :--- | :--- |
-| `docker-compose.yml` | Sobe o PostgreSQL e o Cube. |
+| `docker-compose.yml` | Sobe o PostgreSQL e o Cube no computador local. |
+| `docker-compose.servidor.yml` | Sobe só o Cube no servidor, usando o PostgreSQL já instalado lá. |
 | `.env.example` | Modelo das senhas e configurações (copiar para `.env`). |
 | `estrutura_banco.sql` | Cria os schemas `bruto` e `meta`. As tabelas de dados são criadas pelo importador. |
 | `fontes.yml` | Lista das fontes de dados a carregar. É aqui que entra uma instituição nova. |
@@ -44,7 +45,7 @@ Para o ano de 2017, que adota a classificação OCDE, foi aplicada uma aproxima�
 | `dicionario/dicionario.csv` | Dicionário de dados (provisório, até receber o do outro grupo). |
 | `cube/model/` | Modelo do Cube: métricas, dimensões e visões para o Power BI. |
 | `gerar_token_cube.py` | Gera o token de acesso à API REST do Cube. |
-| `api.py` | API original em FastAPI (mantida; a API principal agora é a do Cube). |
+| `api.py` | API em FastAPI com rotas de dados e pesquisa em JSON, sem token. |
 | `diagrama.png` | Modelagem antiga (schema `dados`), mantida como histórico. |
 
 *Nota: os arquivos CSV originais têm volume elevado e não são versionados neste repositório. O importador baixa os dados direto da fonte.*
@@ -71,3 +72,5 @@ Consulte o diretório `/docs`:
 * [Visão Geral e Metodologia](docs/01_visao_geral.md)
 * [Guia de Execução e Pipeline](docs/02_guia_de_execucao.md)
 * [Cube, API REST e Power BI](docs/03_cube_e_power_bi.md)
+* [Instalação no Servidor](docs/04_servidor.md)
+* [API de Dados: Rotas e Pesquisas](docs/05_api_rotas.md)
