@@ -133,7 +133,7 @@ No computador local ou no servidor, com o `.env` configurado e os dados carregad
 uvicorn api:app --host 0.0.0.0 --port 8080
 ```
 
-A API fica em `http://<endereço>:8080` e a documentação interativa em `http://<endereço>:8080/docs`. A porta `8080` evita conflito com a `8000`, padrão do Django.
+A API fica em `http://<endereço>:8080` e a documentação interativa em `http://<endereço>:8080/docs`. A porta `8080` evita conflito com a `8000`, padrão do Django. No servidor, a API roda como serviço do sistema e liga sozinha (ver [Instalação no Servidor](04_servidor.md)).
 
 ## Criando novas rotas
 

@@ -17,7 +17,7 @@ A porta da API SQL do Cube é `15433` no servidor porque a `15432` já é do Pos
 ssh -p 2222 <usuario>@<ip-publico-do-servidor>
 ```
 
-A rede Wi-Fi da faculdade bloqueia o SSH. Use outra rede (internet de casa ou roteador do celular).
+Algumas redes (como o Wi-Fi da faculdade e certas operadoras de celular) aceitam a conexão na porta, mas bloqueiam o SSH: o erro é `Connection timed out` sem pedir senha. Nesse caso, ligue uma VPN antes (por exemplo, o Cloudflare WARP, gratuito) ou use outra rede.
 
 ## 2. Programas necessários
 
@@ -119,12 +119,18 @@ No servidor, o Cube roda em modo de produção: a API exige token e o Playground
 
 ## 8. API de dados (FastAPI)
 
-A API com as rotas de dados e pesquisa ([API de Dados](05_api_rotas.md)) roda em segundo plano, na porta `8080`:
+A API com as rotas de dados e pesquisa ([API de Dados](05_api_rotas.md)) roda como um serviço do sistema (`systemd`), na porta `8080`: liga junto com o servidor e religa sozinha se cair. O arquivo do serviço fica em `deploy/evasao-api.service`.
 
 ```bash
-cd ~/api-evasao-computacao
-source .venv/bin/activate
-nohup uvicorn api:app --host 0.0.0.0 --port 8080 > api.log 2>&1 &
+sudo cp deploy/evasao-api.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now evasao-api
+```
+
+Para conferir (`active (running)`; sair com `q`):
+
+```bash
+systemctl status evasao-api
 ```
 
 Teste no próprio servidor:
@@ -133,25 +139,43 @@ Teste no próprio servidor:
 curl localhost:8080/estatisticas/2024
 ```
 
-Para parar a API: `pkill -f "uvicorn api:app"`. Depois de um `git pull` que mude o `api.py`, pare e rode o `nohup` de novo.
+| Ação | Comando |
+| :--- | :--- |
+| Reiniciar (depois de um `git pull` que mude o `api.py`) | `sudo systemctl restart evasao-api` |
+| Parar | `sudo systemctl stop evasao-api` |
+| Ver as mensagens da API | `journalctl -u evasao-api -n 50` |
+
+O Cube não precisa disso: o Docker liga com o servidor e o `restart: unless-stopped` do `docker-compose.servidor.yml` religa o contêiner.
 
 ## 9. Acesso de leitura para o BI
 
-Usuário só de leitura para quem conecta o BI direto no banco (troque a senha):
+Usuário só de leitura para quem conecta o BI direto no banco. O usuário do projeto não tem permissão para criar usuários, então isso é feito pelo administrador do PostgreSQL:
 
 ```bash
-psql -h localhost -p 15432 -U <usuario-do-banco> -d pesquisa_evasao
+sudo -u postgres psql -p 15432 -d pesquisa_evasao
 ```
 
 ```sql
-CREATE ROLE eduardo_bi LOGIN PASSWORD '<senha>';
+CREATE ROLE eduardo_bi LOGIN;
+\password eduardo_bi
 GRANT CONNECT ON DATABASE pesquisa_evasao TO eduardo_bi;
 GRANT USAGE ON SCHEMA bruto, meta TO eduardo_bi;
 GRANT SELECT ON ALL TABLES IN SCHEMA bruto, meta TO eduardo_bi;
-ALTER DEFAULT PRIVILEGES IN SCHEMA bruto, meta GRANT SELECT ON TABLES TO eduardo_bi;
+ALTER DEFAULT PRIVILEGES FOR ROLE <usuario-do-banco> IN SCHEMA bruto, meta GRANT SELECT ON TABLES TO eduardo_bi;
 ```
 
-Rode esses comandos conectado com o mesmo usuário que roda o importador: assim o acesso continua valendo quando o importador recria as tabelas. Sair do `psql` com `\q`.
+* `\password eduardo_bi` pede a senha nova duas vezes, sem mostrá-la na tela; o `eduardo_bi` no comando é o nome do usuário, não a senha.
+* O `FOR ROLE <usuario-do-banco>` mantém o acesso às tabelas que o importador recriar.
+* Sair do `psql` com `\q`.
+
+Para testar a leitura (deve responder 43477) e o bloqueio de escrita (deve dar `permission denied`):
+
+```bash
+psql -h localhost -p 15432 -U eduardo_bi -d pesquisa_evasao -c "SELECT COUNT(*) FROM bruto.inep_computacao"
+psql -h localhost -p 15432 -U eduardo_bi -d pesquisa_evasao -c "DELETE FROM meta.fontes"
+```
+
+O PostgreSQL do servidor já aceita conexões de fora com usuário e senha (regra `host all all 0.0.0.0 scram-sha-256`).
 
 Dados de conexão para o BI: servidor (IP público), porta `15432`, banco `pesquisa_evasao`, usuário `eduardo_bi`.
 
@@ -188,5 +212,6 @@ git pull
 source .venv/bin/activate
 pip install -r requirements.txt
 docker compose -f docker-compose.servidor.yml up -d
+sudo systemctl restart evasao-api
 python importar_planilhas.py   # só se as fontes mudaram
 ```

@@ -1,0 +1,15 @@
+# servico do systemd para a API de dados (api.py), na porta 8080
+# instalar: sudo cp deploy/evasao-api.service /etc/systemd/system/
+#           sudo systemctl daemon-reload && sudo systemctl enable --now evasao-api
+[Unit]
+Description=API de dados - Evasao em Computacao
+After=network.target
+
+[Service]
+User=ifb
+WorkingDirectory=/home/ifb/api-evasao-computacao
+ExecStart=/home/ifb/api-evasao-computacao/.venv/bin/uvicorn api:app --host 0.0.0.0 --port 8080
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
